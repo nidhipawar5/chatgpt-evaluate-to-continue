@@ -1,4 +1,4 @@
-# Evaluate-to-Continue — Signal Prototype
+# Evaluate-to-Continue —  Prototype
 
 A fully functional MERN stack prototype of the **Evaluate-to-Continue** solution for ChatGPT.
 

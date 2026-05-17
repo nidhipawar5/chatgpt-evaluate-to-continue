@@ -104,7 +104,7 @@ export default function InputBar({ onSend, isLoading, value, onChange, inputRef 
         </div>
 
         <p className="text-center text-[11px] text-[#2a2a2a] mt-2.5">
-          Signal prototype — evaluates every response before you act on it
+          Evaluate prototype — evaluates every response before you act on it
         </p>
       </div>
     </div>

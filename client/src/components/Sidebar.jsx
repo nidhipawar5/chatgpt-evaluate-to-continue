@@ -6,9 +6,8 @@ function ConversationItem({ conv, isActive, onSelect, onDelete }) {
 
   return (
     <div
-      className={`group flex items-center gap-2 px-2 py-2 rounded-lg cursor-pointer transition-colors relative text-sm ${
-        isActive ? 'bg-[#1a1a1a]' : 'hover:bg-[#141414]'
-      }`}
+      className={`group flex items-center gap-2 px-2 py-2 rounded-lg cursor-pointer transition-colors relative text-sm ${isActive ? 'bg-[#1a1a1a]' : 'hover:bg-[#141414]'
+        }`}
       onClick={onSelect}
       onMouseEnter={() => setShowDelete(true)}
       onMouseLeave={() => setShowDelete(false)}
@@ -105,7 +104,7 @@ export default function Sidebar({ conversations, currentId, onSelect, onNew, onD
           )}
         </div>
 
-        {/* Signal badge at bottom */}
+        {/* Evaluate badge at bottom */}
         <div className="px-3 py-3 flex-shrink-0">
           <div className="flex items-center gap-2.5 px-2 py-2 rounded-xl hover:bg-[#141414] transition-colors cursor-default">
             <div className="w-7 h-7 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center flex-shrink-0">
@@ -115,7 +114,7 @@ export default function Sidebar({ conversations, currentId, onSelect, onNew, onD
               </svg>
             </div>
             <div>
-              <p className="text-[13px] font-medium text-[#ececec]">Signal</p>
+              <p className="text-[13px] font-medium text-[#ececec]">Evaluate</p>
               <p className="text-[11px] text-[#444] leading-tight">Evaluate-to-Continue</p>
             </div>
           </div>
