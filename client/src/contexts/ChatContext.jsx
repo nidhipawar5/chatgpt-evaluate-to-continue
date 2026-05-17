@@ -13,7 +13,7 @@ export function ChatProvider({ children }) {
   const loadConversations = useCallback(async () => {
     try {
       const { data } = await api.getConversations();
-      setConversations(data);
+      setConversations(Array.isArray(data) ? data : []);
     } catch {
       // silent — sidebar just shows empty
     }
@@ -25,7 +25,7 @@ export function ChatProvider({ children }) {
       setError(null);
       const { data } = await api.getConversation(id);
       setCurrentConversationId(id);
-      setMessages(data.messages);
+      setMessages(Array.isArray(data.messages) ? data.messages : []);
     } catch {
       setError('Failed to load conversation.');
     } finally {
@@ -49,15 +49,20 @@ export function ChatProvider({ children }) {
       setError(null);
       try {
         const { data } = await api.sendMessage(currentConversationId, content);
-        setMessages((prev) =>
-          prev.filter((m) => m._id !== tempId).concat([data.userMessage, data.assistantMessage])
-        );
-        if (data.conversation.isNew) {
-          setCurrentConversationId(data.conversation._id);
-          setConversations((prev) => [data.conversation, ...prev]);
-        } else {
+        const userMsg = data?.userMessage;
+        const assistantMsg = data?.assistantMessage;
+        const conversation = data?.conversation;
+        if (userMsg && assistantMsg) {
+          setMessages((prev) =>
+            prev.filter((m) => m._id !== tempId).concat([userMsg, assistantMsg])
+          );
+        }
+        if (conversation?.isNew) {
+          setCurrentConversationId(conversation._id);
+          setConversations((prev) => [conversation, ...prev]);
+        } else if (conversation) {
           setConversations((prev) =>
-            prev.map((c) => (c._id === data.conversation._id ? data.conversation : c))
+            prev.map((c) => (c._id === conversation._id ? conversation : c))
           );
         }
       } catch (err) {
