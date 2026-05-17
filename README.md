@@ -17,8 +17,8 @@ Every AI response comes with three integrated layers:
 |---|---|
 | Frontend | React 18 + Vite + Tailwind CSS |
 | Backend | Node.js + Express |
-| Database | MongoDB (Atlas) |
-| AI | Anthropic Claude (swap for OpenAI in `aiService.js`) |
+| Database | MongoDB (Atlas) / In-Memory Fallback |
+| AI | Google Gemini (configured dynamically via `.env`) |
 | Deployment | Netlify (client) + Railway/Render (server) |
 
 ---
@@ -27,8 +27,8 @@ Every AI response comes with three integrated layers:
 
 ### Prerequisites
 - Node.js 18+
-- MongoDB Atlas account (free tier is fine)
-- Anthropic API key (get one at console.anthropic.com)
+- MongoDB Atlas account (optional — server falls back to In-Memory mode if DB is down)
+- Google Gemini API key (get one from Google AI Studio)
 
 ### 1. Clone and install
 
@@ -49,7 +49,8 @@ Edit `.env`:
 ```
 PORT=5001
 MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/evaluate_to_continue
-ANTHROPIC_API_KEY=sk-ant-...
+GEMINI_API_KEY=AIzaSy...
+GEMINI_MODEL=gemini-2.5-flash
 NODE_ENV=development
 CLIENT_URL=http://localhost:5173
 ```
@@ -91,8 +92,9 @@ Client runs at `http://localhost:5173`. Vite proxies `/api` to the server automa
 1. New project → Deploy from GitHub
 2. Set root directory to `server`
 3. Environment variables:
-   - `MONGODB_URI` = your Atlas connection string
-   - `ANTHROPIC_API_KEY` = your key
+   - `MONGODB_URI` = your Atlas connection string (or leave blank to use In-Memory fallback mode)
+   - `GEMINI_API_KEY` = your Google Gemini API key
+   - `GEMINI_MODEL` = model name (e.g. `gemini-2.5-flash`)
    - `CLIENT_URL` = your Netlify URL (e.g. `https://your-app.netlify.app`)
    - `NODE_ENV` = `production`
    - `PORT` = `5001` (Railway sets this automatically, but include it)
@@ -100,29 +102,12 @@ Client runs at `http://localhost:5173`. Vite proxies `/api` to the server automa
 
 ---
 
-## Swapping to OpenAI
+## AI Model Customization
 
-In `server/services/aiService.js`, replace the top of the file:
+The server is built using the official `@google/generative-ai` SDK. You can dynamically switch models or configure settings right in the environment variables:
 
-```js
-const OpenAI = require('openai');
-const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-const MODEL = 'gpt-4o';
-
-async function generateMainResponse(messages) {
-  const res = await client.chat.completions.create({
-    model: MODEL,
-    max_tokens: 2048,
-    messages: [
-      { role: 'system', content: 'You are a helpful AI assistant...' },
-      ...messages,
-    ],
-  });
-  return res.choices[0].message.content;
-}
-```
-
-Update `.env` to use `OPENAI_API_KEY` instead of `ANTHROPIC_API_KEY`.
+- `GEMINI_MODEL`: Swap the active model seamlessly (e.g., `gemini-2.5-flash`, `gemini-1.5-pro`, etc.) in `.env` without any code modifications.
+- **Auto-Retry Middleware**: Includes custom handling for `429 Too Many Requests` (Quota Exceeded) that parses Google's standard retry delay headers and backs off exponentially.
 
 ---
 
@@ -158,12 +143,12 @@ Client (React)
 
 Server (Express)
   ├── POST /api/chat/message
-  │    ├── generateMainResponse()   → Anthropic call #1
-  │    └── generateEvaluation()     → Anthropic call #2
+  │    ├── generateMainResponse()   → Gemini generateContent
+  │    └── generateEvaluation()     → Gemini structured JSON schema
   ├── POST /api/chat/follow-up
-  │    ├── generateFollowUpResponse() → Anthropic call #3
-  │    └── generateEvaluation()       → Anthropic call #4
-  └── MongoDB (Conversation + Message models)
+  │    ├── generateFollowUpResponse() → Gemini generateContent
+  │    └── generateEvaluation()       → Gemini structured JSON schema
+  └── MongoDB / In-Memory Fallback Maps
 ```
 
 ---
@@ -171,10 +156,10 @@ Server (Express)
 ## Troubleshooting
 
 **"Failed to send. Check your API key and server."**
-→ Confirm `ANTHROPIC_API_KEY` is set in `server/.env` and the server is running.
+→ Confirm `GEMINI_API_KEY` is set in `server/.env` and the server is running.
 
 **CORS errors in browser**
 → Make sure `CLIENT_URL` in server `.env` matches exactly where your client runs (including protocol and port).
 
 **MongoDB connection error**
-→ Ensure your IP is whitelisted in MongoDB Atlas → Network Access, and the URI format is correct.
+→ The server automatically boots up in resilient **In-Memory Fallback Mode** if MongoDB is unreachable or down, meaning you can test the app instantly without database setups!
