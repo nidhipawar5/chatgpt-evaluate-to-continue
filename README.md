@@ -9,6 +9,7 @@ Every AI response comes with three integrated layers:
 3. **Judgment-activating follow-up** — Instead of "want me to continue?", a question that requires the user to evaluate the response against their actual situation before the next step unlocks.
 4. **Feedback loop** — Yes/No rating on whether the flag was useful, which feeds back into model calibration over time.
 
+# Wireframes[! https://www.figma.com/design/nCBAFPjxR6wRYXU8tjm1vV/ChatGPT-Evaluate-Prototype?node-id=1-4]
 ---
 
 ## Stack
