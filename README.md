@@ -34,7 +34,7 @@ Every AI response comes with three integrated layers:
 ### 1. Clone and install
 
 ```bash
-git clone <your-repo>
+git clone https://github.com/nidhipawar5/chatgpt-evaluate-to-continue.git
 cd evaluate-to-continue
 ```
 
