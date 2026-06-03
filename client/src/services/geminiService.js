@@ -1,7 +1,7 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
 const API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
-const MODEL   = import.meta.env.VITE_GEMINI_MODEL || 'gemini-2.5-flash';
+const MODEL = import.meta.env.VITE_GEMINI_MODEL || 'gemini-2.5-flash';
 
 if (!API_KEY) {
   console.warn('[geminiService] VITE_GEMINI_API_KEY is not set.');
@@ -26,7 +26,7 @@ const FALLBACK_EVALUATION = {
   ],
 };
 
-// ─── Retry wrapper (handles 429 rate-limit with exponential backoff) ──────────
+// ─── Retry wrapper (handles 429 rate-limit and 503 transient errors) ────────────
 async function withRetry(fn, maxRetries = 3) {
   let lastErr;
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
@@ -34,13 +34,19 @@ async function withRetry(fn, maxRetries = 3) {
       return await fn();
     } catch (err) {
       lastErr = err;
-      const is429 =
+      const errMsg = String(err?.message || '');
+      const isRetryable =
         err?.status === 429 ||
-        String(err?.message).includes('quota') ||
-        String(err?.message).includes('429');
-      if (!is429 || attempt === maxRetries) throw err;
+        err?.status === 503 ||
+        errMsg.includes('quota') ||
+        errMsg.includes('429') ||
+        errMsg.includes('503') ||
+        errMsg.includes('overloaded') ||
+        errMsg.includes('Service Unavailable');
 
-      let delayMs = Math.min(1000 * 2 ** attempt, 16000);
+      if (!isRetryable || attempt === maxRetries) throw err;
+
+      let delayMs = Math.min(1000 * 2 ** attempt, 16000); // 2s, 4s, 8s…
       const retryInfo = err?.errorDetails?.find((d) =>
         d['@type']?.includes('RetryInfo')
       );
@@ -49,7 +55,8 @@ async function withRetry(fn, maxRetries = 3) {
         if (!isNaN(seconds)) delayMs = seconds * 1000 + 500;
       }
 
-      console.warn(`Gemini 429 — retrying in ${delayMs}ms (attempt ${attempt}/${maxRetries})…`);
+      const code = err?.status || (errMsg.includes('503') ? 503 : 429);
+      console.warn(`Gemini ${code} — retrying in ${delayMs}ms (attempt ${attempt}/${maxRetries})…`);
       await new Promise((r) => setTimeout(r, delayMs));
     }
   }
